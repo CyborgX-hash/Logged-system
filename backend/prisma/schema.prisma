@@ -1,0 +1,59 @@
+// This is your Prisma schema file
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = "file:./dev.db"
+}
+
+model Wallet {
+  id        String   @id @default(uuid())
+  userName  String
+  balance   Float    @default(0)
+  version   Int      @default(0)
+  status    String   @default("ACTIVE")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Event {
+  id            String   @id @default(uuid())
+  aggregateId   String
+  aggregateType String
+  eventType     String
+  version       Int
+  payload       String   // Changed from Json to String for SQLite compatibility
+  timestamp     DateTime @default(now())
+  metadata      String?  // Changed to String
+
+  @@unique([aggregateId, version])
+  @@index([aggregateId, version])
+  @@index([timestamp])
+  @@index([aggregateType])
+}
+
+model Snapshot {
+  id            String   @id @default(uuid())
+  aggregateId   String
+  aggregateType String
+  lastVersion   Int
+  state         String   // Changed from Json to String for SQLite compatibility
+  createdAt     DateTime @default(now())
+
+  @@unique([aggregateId, aggregateType])
+  @@index([aggregateId, aggregateType])
+}
+
+model RecoveryLog {
+  id             String    @id @default(uuid())
+  aggregateId    String?   // Null means it's a global recovery
+  status         String
+  totalEvents    Int
+  replayedEvents Int
+  startedAt      DateTime  @default(now())
+  completedAt    DateTime?
+  details        String?   // Changed to String
+}
